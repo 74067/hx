@@ -170,9 +170,8 @@ struct ContentView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
-    
 
-            private func importConfiguration(
+private func importConfiguration(
     _ result: Result<[URL], Error>
 ) {
     do {
