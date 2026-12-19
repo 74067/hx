@@ -1,9 +1,7 @@
-
 import SwiftUI
 import UniformTypeIdentifiers
 
 struct ContentView: View {
-
     @StateObject private var manager = SettingsManager()
     @State private var showingImporter = false
     @State private var showingAlert = false
@@ -12,24 +10,21 @@ struct ContentView: View {
     private var exportJSON: String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-
         guard let data = try? encoder.encode(manager.settings),
               let json = String(data: data, encoding: .utf8) else {
             return "{}"
         }
-
         return json
     }
 
     var body: some View {
-        NavigationStack {
+        GeometryReader { geometry in
             ZStack {
                 Color(red: 0.04, green: 0.08, blue: 0.15)
                     .ignoresSafeArea()
 
                 ScrollView {
                     VStack(spacing: 22) {
-
                         Image(systemName: "snowflake")
                             .font(.system(size: 55))
                             .foregroundColor(.cyan)
@@ -41,36 +36,12 @@ struct ContentView: View {
                         Text("滑雪大冒险辅助控制中心")
                             .foregroundColor(.gray)
 
-                        feature(
-                            "无限金币",
-                            "本地配置开关",
-                            "bitcoinsign.circle.fill",
-                            \.unlimitedCoins
-                        )
+                        feature("无限金币", "本地配置开关", "bitcoinsign.circle.fill", \.unlimitedCoins)
+                        feature("无限道具", "本地配置开关", "gift.fill", \.unlimitedItems)
+                        feature("人物无敌", "本地配置开关", "shield.fill", \.invincible)
+                        feature("全部角色解锁", "本地配置开关", "person.3.fill", \.unlockCharacters)
 
-                        feature(
-                            "无限道具",
-                            "本地配置开关",
-                            "gift.fill",
-                            \.unlimitedItems
-                        )
-
-                        feature(
-                            "人物无敌",
-                            "本地配置开关",
-                            "shield.fill",
-                            \.invincible
-                        )
-
-                        feature(
-                            "全部角色解锁",
-                            "本地配置开关",
-                            "person.3.fill",
-                            \.unlockCharacters
-                        )
-
-                        Divider()
-                            .background(Color.gray)
+                        Divider().background(Color.gray)
 
                         Text("配置管理")
                             .font(.headline)
@@ -113,22 +84,27 @@ struct ContentView: View {
                             .foregroundColor(.orange)
                             .multilineTextAlignment(.center)
                     }
-                    .padding()
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 30)
+                    .frame(maxWidth: 600)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: geometry.size.height)
                 }
             }
-            .toolbar(.hidden, for: .navigationBar)
-            .fileImporter(
-                isPresented: $showingImporter,
-                allowedContentTypes: [.json],
-                allowsMultipleSelection: false
-            ) { result in
-                importConfiguration(result)
-            }
-            .alert("配置管理", isPresented: $showingAlert) {
-                Button("确定", role: .cancel) { }
-            } message: {
-                Text(alertMessage)
-            }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+        }
+        .ignoresSafeArea()
+        .fileImporter(
+            isPresented: $showingImporter,
+            allowedContentTypes: [.json],
+            allowsMultipleSelection: false
+        ) { result in
+            importConfiguration(result)
+        }
+        .alert("配置管理", isPresented: $showingAlert) {
+            Button("确定", role: .cancel) { }
+        } message: {
+            Text(alertMessage)
         }
     }
 
@@ -138,22 +114,15 @@ struct ContentView: View {
         _ icon: String,
         _ keyPath: WritableKeyPath<GameSettings, Bool>
     ) -> some View {
-
         HStack(spacing: 15) {
-
             Image(systemName: icon)
                 .font(.title2)
                 .foregroundColor(.cyan)
                 .frame(width: 35)
 
             VStack(alignment: .leading) {
-                Text(name)
-                    .bold()
-                    .foregroundColor(.white)
-
-                Text(detail)
-                    .font(.caption)
-                    .foregroundColor(.gray)
+                Text(name).bold().foregroundColor(.white)
+                Text(detail).font(.caption).foregroundColor(.gray)
             }
 
             Spacer()
@@ -170,39 +139,25 @@ struct ContentView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
+    private func importConfiguration(_ result: Result<[URL], Error>) {
+        do {
+            let urls = try result.get()
+            guard let url = urls.first else { return }
 
-private func importConfiguration(
-    _ result: Result<[URL], Error>
-) {
-    do {
-        let urls = try result.get()
-
-        guard let url = urls.first else {
-            return
-        }
-
-        let hasAccess = url.startAccessingSecurityScopedResource()
-        defer {
-            if hasAccess {
-                url.stopAccessingSecurityScopedResource()
+            let hasAccess = url.startAccessingSecurityScopedResource()
+            defer {
+                if hasAccess {
+                    url.stopAccessingSecurityScopedResource()
+                }
             }
+
+            let data = try Data(contentsOf: url)
+            manager.settings = try JSONDecoder().decode(GameSettings.self, from: data)
+            alertMessage = "配置导入成功！"
+        } catch {
+            alertMessage = "导入失败：" + error.localizedDescription
         }
 
-        let data = try Data(contentsOf: url)
-
-        let settings = try JSONDecoder().decode(
-            GameSettings.self,
-            from: data
-        )
-
-        manager.settings = settings
-        alertMessage = "配置导入成功！"
-    } catch {
-        alertMessage = "导入失败：" + error.localizedDescription
-    }
-
-    DispatchQueue.main.async {
         showingAlert = true
     }
-}
 }
