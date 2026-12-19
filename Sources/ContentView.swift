@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import UIKit
 
 struct ContentView: View {
     @StateObject private var manager = SettingsManager()
@@ -47,10 +48,7 @@ struct ContentView: View {
                             .font(.headline)
                             .foregroundColor(.white)
 
-                        ShareLink(
-                            item: exportJSON,
-                            preview: SharePreview("SnowModifier 配置")
-                        ) {
+                        ShareLink(item: exportJSON, preview: SharePreview("SnowModifier 配置")) {
                             Label("导出配置文件", systemImage: "square.and.arrow.up")
                                 .frame(maxWidth: .infinity)
                                 .padding()
@@ -94,12 +92,23 @@ struct ContentView: View {
             .frame(width: geometry.size.width, height: geometry.size.height)
         }
         .ignoresSafeArea()
-        .fileImporter(
-            isPresented: $showingImporter,
-            allowedContentTypes: [.json],
-            allowsMultipleSelection: false
-        ) { result in
-            importConfiguration(result)
+        .sheet(isPresented: $showingImporter) {
+            JSONDocumentPicker { result in
+                showingImporter = false
+
+                switch result {
+                case .success(let url):
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        importConfiguration(url)
+                    }
+
+                case .failure(let error):
+                    if (error as NSError).code != NSUserCancelledError {
+                        alertMessage = "文件选择失败：" + error.localizedDescription
+                        showingAlert = true
+                    }
+                }
+            }
         }
         .alert("配置管理", isPresented: $showingAlert) {
             Button("确定", role: .cancel) { }
@@ -139,25 +148,70 @@ struct ContentView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
-    private func importConfiguration(_ result: Result<[URL], Error>) {
+    private func importConfiguration(_ url: URL) {
         do {
-            let urls = try result.get()
-            guard let url = urls.first else { return }
-
-            let hasAccess = url.startAccessingSecurityScopedResource()
-            defer {
-                if hasAccess {
-                    url.stopAccessingSecurityScopedResource()
-                }
-            }
-
             let data = try Data(contentsOf: url)
-            manager.settings = try JSONDecoder().decode(GameSettings.self, from: data)
+            let settings = try JSONDecoder().decode(GameSettings.self, from: data)
+            manager.settings = settings
             alertMessage = "配置导入成功！"
         } catch {
             alertMessage = "导入失败：" + error.localizedDescription
         }
 
         showingAlert = true
+    }
+}
+
+private struct JSONDocumentPicker: UIViewControllerRepresentable {
+    let completion: (Result<URL, Error>) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(completion: completion)
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(
+            forOpeningContentTypes: [.json],
+            asCopy: true
+        )
+        picker.delegate = context.coordinator
+        picker.allowsMultipleSelection = false
+        return picker
+    }
+
+    func updateUIViewController(
+        _ controller: UIDocumentPickerViewController,
+        context: Context
+    ) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let completion: (Result<URL, Error>) -> Void
+
+        init(completion: @escaping (Result<URL, Error>) -> Void) {
+            self.completion = completion
+        }
+
+        func documentPicker(
+            _ controller: UIDocumentPickerViewController,
+            didPickDocumentsAt urls: [URL]
+        ) {
+            guard let url = urls.first else {
+                completion(.failure(NSError(
+                    domain: "SnowModifier",
+                    code: 1,
+                    userInfo: [NSLocalizedDescriptionKey: "没有选择文件"]
+                )))
+                return
+            }
+
+            completion(.success(url))
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            completion(.failure(NSError(
+                domain: NSCocoaErrorDomain,
+                code: NSUserCancelledError
+            )))
+        }
     }
 }
