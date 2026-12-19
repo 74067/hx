@@ -1,3 +1,4 @@
+
 import SwiftUI
 import UniformTypeIdentifiers
 import UIKit
@@ -5,18 +6,10 @@ import UIKit
 struct ContentView: View {
     @StateObject private var manager = SettingsManager()
     @State private var showingImporter = false
+    @State private var showingExporter = false
     @State private var showingAlert = false
     @State private var alertMessage = ""
-
-    private var exportJSON: String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        guard let data = try? encoder.encode(manager.settings),
-              let json = String(data: data, encoding: .utf8) else {
-            return "{}"
-        }
-        return json
-    }
+    @State private var exportDocument = JSONFileDocument(data: Data("{}".utf8))
 
     var body: some View {
         GeometryReader { geometry in
@@ -48,7 +41,18 @@ struct ContentView: View {
                             .font(.headline)
                             .foregroundColor(.white)
 
-                        ShareLink(item: exportJSON, preview: SharePreview("SnowModifier 配置")) {
+                        Button {
+                            do {
+                                let encoder = JSONEncoder()
+                                encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+                                let data = try encoder.encode(manager.settings)
+                                exportDocument = JSONFileDocument(data: data)
+                                showingExporter = true
+                            } catch {
+                                alertMessage = "导出失败：" + error.localizedDescription
+                                showingAlert = true
+                            }
+                        } label: {
                             Label("导出配置文件", systemImage: "square.and.arrow.up")
                                 .frame(maxWidth: .infinity)
                                 .padding()
@@ -110,6 +114,20 @@ struct ContentView: View {
                 }
             }
         }
+        .fileExporter(
+            isPresented: $showingExporter,
+            document: exportDocument,
+            contentType: .json,
+            defaultFilename: "SnowModifier"
+        ) { result in
+            switch result {
+            case .success:
+                alertMessage = "配置文件导出成功！"
+            case .failure(let error):
+                alertMessage = "导出失败：" + error.localizedDescription
+            }
+            showingAlert = true
+        }
         .alert("配置管理", isPresented: $showingAlert) {
             Button("确定", role: .cancel) { }
         } message: {
@@ -159,6 +177,27 @@ struct ContentView: View {
         }
 
         showingAlert = true
+    }
+}
+
+private struct JSONFileDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+
+    var data: Data
+
+    init(data: Data) {
+        self.data = data
+    }
+
+    init(configuration: ReadConfiguration) throws {
+        guard let data = configuration.file.regularFileContents else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        self.data = data
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
     }
 }
 
