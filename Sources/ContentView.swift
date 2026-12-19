@@ -170,35 +170,39 @@ struct ContentView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
-    private func importConfiguration(
-        _ result: Result<[URL], Error>
-    ) {
-        do {
-            let urls = try result.get()
+    
 
-            guard let url = urls.first else {
-                return
-            }
+            private func importConfiguration(
+    _ result: Result<[URL], Error>
+) {
+    do {
+        let urls = try result.get()
 
-            let hasAccess = url.startAccessingSecurityScopedResource()
-            defer {
-                if hasAccess {
-                    url.stopAccessingSecurityScopedResource()
-                }
-            }
-
-            let data = try Data(contentsOf: url)
-            let settings = try JSONDecoder().decode(
-                GameSettings.self,
-                from: data
-            )
-
-            manager.settings = settings
-            alertMessage = "配置导入成功。"
-        } catch {
-            alertMessage = "导入失败：\(error.localizedDescription)"
+        guard let url = urls.first else {
+            return
         }
 
+        let hasAccess = url.startAccessingSecurityScopedResource()
+        defer {
+            if hasAccess {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        let data = try Data(contentsOf: url)
+
+        let settings = try JSONDecoder().decode(
+            GameSettings.self,
+            from: data
+        )
+
+        manager.settings = settings
+        alertMessage = "配置导入成功！"
+    } catch {
+        alertMessage = "导入失败：" + error.localizedDescription
+    }
+
+    DispatchQueue.main.async {
         showingAlert = true
     }
 }
