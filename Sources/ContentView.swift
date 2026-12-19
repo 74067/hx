@@ -21,7 +21,7 @@ struct ContentView: View {
         GeometryReader { geometry in
             ZStack {
                 Color(red: 0.04, green: 0.08, blue: 0.15)
-                    .ignoresSafeArea()
+                    .ignoresSafeArea(.all)
 
                 ScrollView {
                     VStack(spacing: 22) {
