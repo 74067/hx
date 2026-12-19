@@ -1,0 +1,23 @@
+name: SnowModifier
+
+options:
+  deploymentTarget:
+    iOS: "15.0"
+
+targets:
+  SnowModifier:
+    type: application
+    platform: iOS
+
+    sources:
+      - Sources
+
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.snowmodifier.app
+        PRODUCT_NAME: SnowModifier
+        SWIFT_VERSION: "5.0"
+        IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: SnowModifier
