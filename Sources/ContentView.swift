@@ -37,6 +37,51 @@ struct ContentView: View {
 
                         Divider().background(Color.gray)
 
+                        Text("快捷设置")
+                            .font(.headline)
+                            .foregroundColor(.white)
+
+                        Button {
+                            updateAll(true)
+                            alertMessage = "四个配置开关已全部开启！"
+                            showingAlert = true
+                        } label: {
+                            Label("全部开启", systemImage: "checkmark.circle.fill")
+                                .frame(maxWidth: .infinity)
+                                .padding()
+                                .background(Color.green.opacity(0.2))
+                                .foregroundColor(.green)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                        }
+
+                        Button {
+                            updateAll(false)
+                            alertMessage = "四个配置开关已全部关闭！"
+                            showingAlert = true
+                        } label: {
+                            Label("全部关闭", systemImage: "xmark.circle.fill")
+                                .frame(maxWidth: .infinity)
+                                .padding()
+                                .background(Color.orange.opacity(0.2))
+                                .foregroundColor(.orange)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                        }
+
+                        Button {
+                            manager.settings = GameSettings()
+                            alertMessage = "已恢复默认设置！"
+                            showingAlert = true
+                        } label: {
+                            Label("恢复默认设置", systemImage: "arrow.counterclockwise")
+                                .frame(maxWidth: .infinity)
+                                .padding()
+                                .background(Color.white.opacity(0.1))
+                                .foregroundColor(.white)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                        }
+
+                        Divider().background(Color.gray)
+
                         Text("配置管理")
                             .font(.headline)
                             .foregroundColor(.white)
@@ -133,6 +178,13 @@ struct ContentView: View {
         } message: {
             Text(alertMessage)
         }
+    }
+
+    private func updateAll(_ value: Bool) {
+        manager.settings.unlimitedCoins = value
+        manager.settings.unlimitedItems = value
+        manager.settings.invincible = value
+        manager.settings.unlockCharacters = value
     }
 
     private func feature(
