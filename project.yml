@@ -2,7 +2,7 @@ name: SnowModifier
 
 options:
   deploymentTarget:
-    iOS: "15.0"
+    iOS: "16.0"
 
 targets:
   SnowModifier:
